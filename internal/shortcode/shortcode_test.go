@@ -2,6 +2,7 @@ package shortcode
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -49,5 +50,42 @@ func TestDecode(t *testing.T) {
 		if got != tt.want {
 			t.Errorf("Decode(%q) = %d, want %d", tt.in, got, tt.want)
 		}
+	}
+}
+
+func TestGenerate(t *testing.T) {
+	code, err := Generate(7)
+	if err != nil {
+		t.Fatalf("Generate(7) error = %v", err)
+	}
+	if len(code) != 7 {
+		t.Errorf("len = %d, want 7", len(code))
+	}
+	for i := 0; i < len(code); i++ {
+		if strings.IndexByte(Alphabet, code[i]) == -1 {
+			t.Errorf("invalid char %q in %q", code[i], code)
+		}
+	}
+}
+
+func TestGenerateInvalidLength(t *testing.T) {
+	for _, n := range []int{0, -1} {
+		if _, err := Generate(n); !errors.Is(err, ErrInvalidLength) {
+			t.Errorf("Generate(%d) error = %v, want %v", n, err, ErrInvalidLength)
+		}
+	}
+}
+
+func TestGenerateUnique(t *testing.T) {
+	seen := make(map[string]bool)
+	for i := 0; i < 10000; i++ {
+		code, err := Generate(7)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if seen[code] {
+			t.Fatalf("duplicate code %q after %d iterations", code, i)
+		}
+		seen[code] = true
 	}
 }
